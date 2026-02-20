@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Checkout репозитория на runner (необязательно для SSH deploy)
+      # 1. Checkout репозитория на GitHub runner (необязательно для SSH deploy)
       - name: Checkout code
         uses: actions/checkout@v4
 
@@ -30,31 +30,24 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
             set -e
-
             echo "Deploy started..."
 
-            APP_DIR="/usr/share/nginx/html"
+            # Папка для клона репозитория
+            APP_DIR="/home/ec2-user/app"
 
-            # Разрешаем Git работать с этой директорией
-            git config --global --add safe.directory $APP_DIR
+            # Удаляем старый клон и клонируем свежий
+            rm -rf $APP_DIR
+            git clone git@github.com:w00her/atmo.git $APP_DIR
 
-            # Если репозиторий уже существует — обновляем
-            if [ -d "$APP_DIR/.git" ]; then
-              echo "Repository exists. Updating..."
-              cd $APP_DIR
-              git fetch origin
-              git reset --hard origin/main
-            else
-              echo "Repository not found. Cloning..."
-              rm -rf $APP_DIR
-              git clone git@github.com:w00her/atmo.git $APP_DIR
-            fi
+            # Копируем все файлы в папку nginx
+            sudo rm -rf /usr/share/nginx/html/*
+            sudo cp -r $APP_DIR/* /usr/share/nginx/html/
 
-            # Исправляем права, чтобы nginx видел файлы
-            sudo chown -R nginx:nginx $APP_DIR
-            sudo chmod -R 755 $APP_DIR
+            # Исправляем права, чтобы nginx мог читать файлы
+            sudo chown -R nginx:nginx /usr/share/nginx/html
+            sudo chmod -R 755 /usr/share/nginx/html
 
-            # Перезапускаем nginx
+            # Перезапускаем nginx, чтобы применились изменения
             sudo systemctl restart nginx
 
             echo "Deploy finished successfully."
