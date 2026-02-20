@@ -1,0 +1,36 @@
+name: Deploy to Amazon EC2
+
+on:
+  push:
+    branches: [ "main" ] # Срабатывает при пуше в ветку main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Копируем код из репозитория в виртуальную машину GitHub
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 2. Настраиваем аутентификацию в AWS
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1 # Укажите свой регион
+
+      # 3. Пример деплоя через SSH (самый частый вариант)
+      - name: Deploy to Server
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.REMOTE_HOST }}
+          username: ${{ secrets.REMOTE_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            cd /home/ec2-user/share/html
+            git pull origin main
+            # Здесь добавьте команды перезапуска, например:
+            # npm install
+            # pm2 restart all
