@@ -9,19 +9,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Checkout репозитория на GitHub runner (необязательно для SSH deploy)
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # 2. (Опционально) AWS credentials — если не используешь AWS CLI, можно убрать
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: us-east-1
-
-      # 3. Deploy на EC2 через SSH
       - name: Deploy to Server
         uses: appleboy/ssh-action@master
         with:
@@ -35,19 +25,19 @@ jobs:
             # Папка для клона репозитория
             APP_DIR="/home/ec2-user/app"
 
-            # Удаляем старый клон и клонируем свежий
+            # Удаляем старый клон и клонируем заново
             rm -rf $APP_DIR
             git clone git@github.com:w00her/atmo.git $APP_DIR
 
-            # Копируем все файлы в папку nginx
+            # Копируем файлы в папку nginx
             sudo rm -rf /usr/share/nginx/html/*
             sudo cp -r $APP_DIR/* /usr/share/nginx/html/
 
-            # Исправляем права, чтобы nginx мог читать файлы
+            # Исправляем права для nginx
             sudo chown -R nginx:nginx /usr/share/nginx/html
             sudo chmod -R 755 /usr/share/nginx/html
 
-            # Перезапускаем nginx, чтобы применились изменения
+            # Перезапускаем nginx
             sudo systemctl restart nginx
 
             echo "Deploy finished successfully."
