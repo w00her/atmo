@@ -9,11 +9,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Checkout репозитория
+      # 1. Checkout репозитория на runner (необязательно для SSH deploy)
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # 2. (Опционально) AWS credentials — можно удалить, если AWS CLI не используется
+      # 2. (Опционально) AWS credentials — если не используешь AWS CLI, можно убрать
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -35,6 +35,9 @@ jobs:
 
             APP_DIR="/usr/share/nginx/html"
 
+            # Разрешаем Git работать с этой директорией
+            git config --global --add safe.directory $APP_DIR
+
             # Если репозиторий уже существует — обновляем
             if [ -d "$APP_DIR/.git" ]; then
               echo "Repository exists. Updating..."
@@ -44,7 +47,14 @@ jobs:
             else
               echo "Repository not found. Cloning..."
               rm -rf $APP_DIR
-              git clone https://github.com/w00her/atmo.git $APP_DIR
+              git clone git@github.com:w00her/atmo.git $APP_DIR
             fi
+
+            # Исправляем права, чтобы nginx видел файлы
+            sudo chown -R nginx:nginx $APP_DIR
+            sudo chmod -R 755 $APP_DIR
+
+            # Перезапускаем nginx
+            sudo systemctl restart nginx
 
             echo "Deploy finished successfully."
