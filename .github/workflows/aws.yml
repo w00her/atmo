@@ -2,26 +2,26 @@ name: Deploy to Amazon EC2
 
 on:
   push:
-    branches: [ "main" ] # Срабатывает при пуше в ветку main
+    branches: [ "main" ]
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Копируем код из репозитория в виртуальную машину GitHub
+      # 1. Checkout репозитория
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # 2. Настраиваем аутентификацию в AWS
+      # 2. (Опционально) AWS credentials — можно удалить, если AWS CLI не используется
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: us-east-1 # Укажите свой регион
+          aws-region: us-east-1
 
-      # 3. Пример деплоя через SSH (самый частый вариант)
+      # 3. Deploy на EC2 через SSH
       - name: Deploy to Server
         uses: appleboy/ssh-action@master
         with:
@@ -29,8 +29,22 @@ jobs:
           username: ${{ secrets.REMOTE_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
-            cd /home/ec2-user/share/html
-            git pull origin main
-            # Здесь добавьте команды перезапуска, например:
-            # npm install
-            # pm2 restart all
+            set -e
+
+            echo "Deploy started..."
+
+            APP_DIR="/usr/share/nginx/html"
+
+            # Если репозиторий уже существует — обновляем
+            if [ -d "$APP_DIR/.git" ]; then
+              echo "Repository exists. Updating..."
+              cd $APP_DIR
+              git fetch origin
+              git reset --hard origin/main
+            else
+              echo "Repository not found. Cloning..."
+              rm -rf $APP_DIR
+              git clone https://github.com/w00her/atmo.git $APP_DIR
+            fi
+
+            echo "Deploy finished successfully."
