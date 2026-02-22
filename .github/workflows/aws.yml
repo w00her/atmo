@@ -41,3 +41,4 @@ jobs:
             sudo systemctl restart nginx
 
             echo "Deploy finished successfully."
+            echo "Deploy finished successfully."
