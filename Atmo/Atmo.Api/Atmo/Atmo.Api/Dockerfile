@@ -15,4 +15,3 @@ COPY --from=build /app/publish .
 EXPOSE 5249
 
 ENTRYPOINT ["dotnet", "Atmo.Api.dll"]
-
