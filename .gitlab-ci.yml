@@ -1,0 +1,39 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  IMAGE_NAME: "registry.atmo.co.ua/toor/atmo-api"
+
+build:
+  stage: build
+  image: docker:stable
+  only:
+    - main
+  services:
+    - docker:dind
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - docker login -u ${ACCESS_TOKEN_LOGIN} -p ${ACCESS_TOKEN_PASS} registry.atmo.co.ua
+  script:
+    - docker build -t ${IMAGE_NAME}:${CI_COMMIT_REF_NAME} -f Atmo/Atmo.Api/Dockerfile Atmo/Atmo.Api/
+    - docker tag ${IMAGE_NAME}:${CI_COMMIT_REF_NAME} ${IMAGE_NAME}:latest
+    - docker push ${IMAGE_NAME}:${CI_COMMIT_REF_NAME}
+    - docker push ${IMAGE_NAME}:latest
+
+deploy:
+  stage: deploy
+  image: alpine:latest
+  only:
+    - main
+  script:
+    - install -m 600 -D /dev/null ~/.ssh/id_rsa
+    - echo "${SSH_PRIVATE_KEY}" > ~/.ssh/id_rsa
+    - apk update && apk add openssh-client
+    - ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no -p ${SSH_PORT} ${SSH_USER}@${SSH_HOST} "
+        docker login -u ${ACCESS_TOKEN_LOGIN} -p ${ACCESS_TOKEN_PASS} registry.atmo.co.ua &&
+        docker pull ${IMAGE_NAME}:latest &&
+        docker stop atmo-api || true &&
+        docker rm atmo-api || true &&
+        docker run -d --name atmo-api -p 5249:5249 ${IMAGE_NAME}:latest
