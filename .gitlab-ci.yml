@@ -37,3 +37,6 @@ deploy:
         docker stop atmo-api || true &&
         docker rm atmo-api || true &&
         docker run -d --name atmo-api -p 5249:5249 ${IMAGE_NAME}:latest
+before_script:
+  - echo "Login as ${ACCESS_TOKEN_LOGIN}"
+  - docker login -u ${ACCESS_TOKEN_LOGIN} -p ${ACCESS_TOKEN_PASS} registry.atmo.co.ua
