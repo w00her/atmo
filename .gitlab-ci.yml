@@ -26,6 +26,7 @@ deploy:
     script:
         - install -m 600 -D /dev/null ~/.ssh/id_rsa
         - echo "${SSH_PRIVATE_KEY}" > ~/.ssh/id_rsa
+        - chmod 600 ~/.ssh/id_rsa
         - apk update && apk add openssh-client
         - ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no -p ${SSH_PORT} ${SSH_USER}@${SSH_HOST} "docker login -u ${ACCESS_TOKEN_LOGIN} -p ${ACCESS_TOKEN_PASS} registry.atmo.co.ua"
         - ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no -p ${SSH_PORT} ${SSH_USER}@${SSH_HOST} "docker pull ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME}"
