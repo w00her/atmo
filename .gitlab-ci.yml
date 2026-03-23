@@ -1,50 +1,3 @@
-Homepage
-Primary navigation
-Project
-T
-test
-
-Pinned
-
-Manage
-
-Plan
-
-Code
-
-Build
-
-Secure
-
-Deploy
-
-Operate
-
-Monitor
-
-Analyze
-
-Settings
-Aleksandr
-test
-Files
-.gitla
-‎b-ci.y‎
-.gitlab
-‎-ci.yml‎
-Docke
-‎rfile‎
-READ
-‎ME.md‎
-test
-.gitlab-ci.yml
-.gitlab-ci.yml
-Aleksandr's avatar
-add registry.atmo.co.ua
-Aleksandr authored 3 days ago
-5a9c8785
-.gitlab-ci.yml
-1.33 KiB
 stages:
   - build
   - deploy
@@ -62,6 +15,7 @@ build:
   script:
     - docker build -t ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME} --build-arg branch=${CI_COMMIT_REF_NAME} .
     - docker push ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME}
+
 deploy:
     image: alpine:latest
     stage: deploy
