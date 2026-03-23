@@ -16,6 +16,7 @@ build:
     - docker build -f Atmo/Atmo.Api/Dockerfile -t ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME} --build-arg branch=${CI_COMMIT_REF_NAME} Atmo/Atmo.Api/
     - docker push ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME}
 
+
 deploy:
     image: alpine:latest
     stage: deploy
