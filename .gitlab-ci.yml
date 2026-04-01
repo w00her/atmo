@@ -35,5 +35,5 @@ deploy:
         docker pull ${CI_REGISTRY_IMAGE}:latest &&
         docker stop atmo-api || true &&
         docker rm atmo-api || true &&
-        docker run -d --name atmo-api -p 5249:5249 ${CI_REGISTRY_IMAGE}:latest
+        docker run -d --name atmo-api -p 5249:8080 ${CI_REGISTRY_IMAGE}:latest
       "
