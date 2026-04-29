@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Visual Studio
 .vs/
 *.user
@@ -25,3 +26,50 @@ Thumbs.db
 appsettings.Development.json
 appsettings.Production.json
 appsettings.*.json
+=======
+# Misc
+*.log
+*.pyc
+*.swp
+.DS_Store
+
+# IDE
+.idea/
+*.iml
+
+# VS Code (можно оставить если не хотите коммитить настройки)
+.vscode/
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub/
+.pub-cache/
+build/
+coverage/
+
+# Android
+android/.gradle/
+android/app/debug
+android/app/profile
+android/app/release
+
+# iOS
+ios/Pods/
+ios/Flutter/.last_build_id
+
+# macOS
+macos/Flutter/ephemeral/
+
+# Linux
+linux/flutter/ephemeral/
+
+# Windows
+windows/flutter/ephemeral/
+
+# Generated files
+app.*.symbols
+app.*.map.json
+>>>>>>> dcd1fdb0da776215f323dc96196b0f27841dd0d3
