@@ -35,6 +35,8 @@ deploy:
         docker login -u ${CI_REGISTRY_USER} -p ${CI_REGISTRY_PASSWORD} ${CI_REGISTRY}
         docker pull ${CI_REGISTRY_IMAGE}:latest
         cd /home/toor/app
+        docker stop atmo-api || true
+        docker rm atmo-api || true
         export DB_CONNECTION="Host=${DB_HOST};Port=5432;Database=${DB_NAME_TEST};Username=${DB_USER_TEST};Password=${DB_PASSWORD_TEST}"
         export APP_IMAGE="${CI_REGISTRY_IMAGE}:latest"
         docker compose up -d --force-recreate atmo-api
