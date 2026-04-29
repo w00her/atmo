@@ -11,10 +11,12 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Для доступа с телефона по локальной сети
-builder.WebHost.UseUrls("http://0.0.0.0:5233");
+builder.WebHost.UseUrls("http://localhost:5000");
 
-// CORS
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
+
+/// ✅ CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("dev", policy =>
@@ -23,17 +25,13 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod());
 });
 
-// Controllers + Swagger
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
+/// ✅ SWAGGER + JWT
 builder.Services.AddSwaggerGen(c =>
 {
-    c.SwaggerDoc("v1", new OpenApiInfo
-    {
-        Title = "Atmo.Api",
-        Version = "v1"
-    });
+    c.SwaggerDoc("v1", new OpenApiInfo { Title = "Atmo.Api", Version = "v1" });
 
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
@@ -42,7 +40,7 @@ builder.Services.AddSwaggerGen(c =>
         Scheme = "bearer",
         BearerFormat = "JWT",
         In = ParameterLocation.Header,
-        Description = "Вставь: Bearer {твой JWT токен}"
+        Description = "Bearer token"
     });
 
     c.AddSecurityRequirement(new OpenApiSecurityRequirement
@@ -61,16 +59,15 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// Database
+/// ✅ DB
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Postgres")));
 
-// Identity
+/// ✅ IDENTITY
 builder.Services
     .AddIdentityCore<ApplicationUser>(options =>
     {
         options.User.RequireUniqueEmail = true;
-        options.SignIn.RequireConfirmedEmail = true;
 
         options.Password.RequiredLength = 8;
         options.Password.RequireDigit = true;
@@ -83,33 +80,29 @@ builder.Services
     .AddSignInManager<SignInManager<ApplicationUser>>()
     .AddDefaultTokenProviders();
 
-// SendGrid
+/// ✅ SERVICES
 builder.Services.Configure<SendGridOptions>(
     builder.Configuration.GetSection("SendGrid"));
+
 builder.Services.AddScoped<IEmailSender, SendGridEmailSender>();
 
-// JWT options + service
 builder.Services.Configure<JwtOptions>(
     builder.Configuration.GetSection("Jwt"));
+
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 
+/// ✅ JWT
 var jwtOptions = builder.Configuration.GetSection("Jwt").Get<JwtOptions>()
-                 ?? throw new Exception("Jwt options are missing in appsettings.json");
+                 ?? throw new Exception("Jwt options missing");
 
 if (string.IsNullOrWhiteSpace(jwtOptions.Secret))
-    throw new Exception("Jwt:Secret is missing in appsettings.json");
+    throw new Exception("Jwt Secret missing");
 
-var signingKey = new SymmetricSecurityKey(
+var key = new SymmetricSecurityKey(
     Encoding.UTF8.GetBytes(jwtOptions.Secret));
 
-// Authentication: JWT Bearer only for API
 builder.Services
-    .AddAuthentication(options =>
-    {
-        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-        options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
-    })
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
@@ -118,10 +111,12 @@ builder.Services
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
+
             ValidIssuer = jwtOptions.Issuer,
             ValidAudience = jwtOptions.Audience,
-            IssuerSigningKey = signingKey,
-            ClockSkew = TimeSpan.FromSeconds(30)
+            IssuerSigningKey = key,
+
+            ClockSkew = TimeSpan.Zero
         };
     });
 
@@ -129,78 +124,78 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-// Swagger
+/// ✅ MIGRATIONS
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<AppDbContext>>();
+    try
+    {
+        logger.LogInformation("Starting database migration...");
+        await db.Database.MigrateAsync();
+        logger.LogInformation("Database migration completed successfully.");
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Database migration failed!");
+        throw;
+    }
+}
+
+/// ✅ DEV
 if (app.Environment.IsDevelopment())
 {
+    app.UseDeveloperExceptionPage();
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
+/// 🔥 ВАЖНО
 app.UseCors("dev");
 
-// Для локальной разработки с телефона лучше не редиректить на HTTPS
-if (!app.Environment.IsDevelopment())
-{
-    app.UseHttpsRedirection();
-}
+app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
-// Seed roles + admin
+app.MapGet("/", () => "API WORKS");
+
+/// ✅ TEST EMAIL (БЕЗ CancellationToken!)
+app.MapGet("/test-email", async (IEmailSender email) =>
+{
+    await email.SendAsync(
+        "iivansheprut@gmail.com",
+        "TEST",
+        "<h1>WORKS</h1>"
+    );
+
+    return Results.Ok("OK");
+});
+
+/// ✅ SEED ROLES
 using (var scope = app.Services.CreateScope())
 {
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
-    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
-    var roles = new[] { "Admin", "User" };
+    string[] roles = { "User", "Admin" };
 
     foreach (var role in roles)
     {
         if (!await roleManager.RoleExistsAsync(role))
         {
-            await roleManager.CreateAsync(new ApplicationRole
+            var result = await roleManager.CreateAsync(new ApplicationRole
             {
                 Name = role
             });
-        }
-    }
 
-    var adminEmail = builder.Configuration["Admin:Email"];
-    var adminPassword = builder.Configuration["Admin:Password"];
-
-    if (!string.IsNullOrWhiteSpace(adminEmail) &&
-        !string.IsNullOrWhiteSpace(adminPassword))
-    {
-        var normalizedAdminEmail = adminEmail.Trim().ToLowerInvariant();
-        var admin = await userManager.FindByEmailAsync(normalizedAdminEmail);
-
-        if (admin is null)
-        {
-            admin = new ApplicationUser
-            {
-                UserName = normalizedAdminEmail,
-                Email = normalizedAdminEmail,
-                EmailConfirmed = true,
-                CreatedAtUtc = DateTime.UtcNow
-            };
-
-            var createResult = await userManager.CreateAsync(admin, adminPassword);
-
-            if (!createResult.Succeeded)
+            if (!result.Succeeded)
             {
                 throw new Exception(
-                    "Failed to create admin user: " +
-                    string.Join("; ", createResult.Errors.Select(e => e.Description)));
+                    "Role create error: " +
+                    string.Join("; ", result.Errors.Select(e => e.Description)));
             }
-        }
-
-        if (!await userManager.IsInRoleAsync(admin, "Admin"))
-        {
-            await userManager.AddToRoleAsync(admin, "Admin");
         }
     }
 }
