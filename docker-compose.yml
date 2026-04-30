@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: atmo-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: atmo
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d atmo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: ./Atmo.Api/Dockerfile
+    container_name: atmo-api
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_URLS: http://0.0.0.0:5233
+      ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=atmo;Username=postgres;Password=postgres
+    ports:
+      - "5233:5233"
+
+volumes:
+  postgres_data:
