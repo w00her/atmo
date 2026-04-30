@@ -1,11 +1,13 @@
 stages:
   - build
-  - deploy
+  - deploy-test
+  - deploy-prod
 
 build:
   stage: build
   image: docker:stable
   only:
+    - test
     - main
   services:
     - docker:dind
@@ -14,16 +16,16 @@ build:
   before_script:
     - docker login -u ${ACCESS_TOKEN_LOGIN} -p ${ACCESS_TOKEN_PASS} registry.atmo.co.ua
   script:
-    - docker build --no-cache -f Atmo/Atmo.Api/Dockerfile -t ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME} --build-arg branch=${CI_COMMIT_REF_NAME} Atmo/Atmo.Api/
+    - docker build --no-cache -f Atmo/Atmo.Api/Dockerfile -t ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME} Atmo/Atmo.Api/
     - docker tag ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME} ${CI_REGISTRY_IMAGE}:latest
     - docker push ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME}
     - docker push ${CI_REGISTRY_IMAGE}:latest
 
-deploy:
-  stage: deploy
+deploy-test:
+  stage: deploy-test
   image: alpine:latest
   only:
-    - main
+    - test
   before_script:
     - apk add --no-cache openssh-client
   script:
@@ -38,6 +40,30 @@ deploy:
         docker stop atmo-api || true
         docker rm atmo-api || true
         export DB_CONNECTION="Host=${DB_HOST};Port=5432;Database=${DB_NAME_TEST};Username=${DB_USER_TEST};Password=${DB_PASSWORD_TEST}"
+        export APP_IMAGE="${CI_REGISTRY_IMAGE}:latest"
+        docker compose up -d --force-recreate atmo-api
+      ENDSSH
+
+deploy-prod:
+  stage: deploy-prod
+  image: alpine:latest
+  only:
+    - main
+  when: manual
+  before_script:
+    - apk add --no-cache openssh-client
+  script:
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - |
+      ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no -p ${SSH_PORT_PROD} ${SSH_USER}@${SSH_HOST_PROD} << ENDSSH
+        docker login -u ${CI_REGISTRY_USER} -p ${CI_REGISTRY_PASSWORD} ${CI_REGISTRY}
+        docker pull ${CI_REGISTRY_IMAGE}:latest
+        cd /home/toor/app
+        docker stop atmo-api || true
+        docker rm atmo-api || true
+        export DB_CONNECTION="Host=${DB_HOST};Port=5432;Database=${DB_NAME_PROD};Username=${DB_USER_PROD};Password=${DB_PASSWORD_PROD}"
         export APP_IMAGE="${CI_REGISTRY_IMAGE}:latest"
         docker compose up -d --force-recreate atmo-api
       ENDSSH
