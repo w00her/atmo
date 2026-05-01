@@ -1,8 +1,8 @@
-﻿using Atmo.Api.Data;
+using Atmo.Api.Data;
 using Atmo.Api.Data.Entities;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Authorization;
 
 namespace Atmo.Api.Controllers
 {
@@ -17,100 +17,56 @@ namespace Atmo.Api.Controllers
             _db = db;
         }
 
-        // ================= GET ALL =================
         [HttpGet]
-        public async Task<IActionResult> GetAll(
-            [FromQuery] string? category,
-            [FromQuery] string? search,
-            [FromQuery] decimal? minPrice,
-            [FromQuery] decimal? maxPrice,
-            [FromQuery] string? brand,
-            [FromQuery] string? sort,
-            [FromQuery] int page = 1,
-            [FromQuery] int pageSize = 20)
+        public async Task<IActionResult> GetAll()
         {
-            if (page < 1) page = 1;
-            if (pageSize < 1 || pageSize > 100) pageSize = 20;
-
-            var query = _db.Products
-                .AsNoTracking()
-                .AsQueryable();
-
-            // 🔎 SEARCH
-            if (!string.IsNullOrWhiteSpace(search))
+            var products = await _db.Products.ToListAsync();
+            return Ok(products.Select(p => new
             {
-                query = query.Where(p =>
-                    EF.Functions.ILike(p.Name, $"%{search}%"));
-            }
+                id = p.Id,
+                title = p.Name,
+                imageUrl = p.ImageUrl,
+                price = p.Price,
+                oldPrice = p.OldPrice,
+                brand = p.Brand,
+                barcode = p.Barcode,
+                rating = p.Rating,
+                reviewsCount = p.ReviewsCount,
+                category = p.Category,
+                volume = p.Volume,
+                description = p.Description
+            }));
+        }
 
-            // 📦 CATEGORY
-            if (!string.IsNullOrWhiteSpace(category))
-            {
-                query = query.Where(p =>
-                    EF.Functions.ILike(p.Category, category));
-            }
-
-            // 💰 PRICE
-            if (minPrice.HasValue)
-                query = query.Where(p => p.Price >= minPrice.Value);
-
-            if (maxPrice.HasValue)
-                query = query.Where(p => p.Price <= maxPrice.Value);
-
-            // 🏷 BRAND
-            if (!string.IsNullOrWhiteSpace(brand))
-            {
-                var brands = brand.Split(',');
-                query = query.Where(p =>
-                    p.Brand != null && brands.Contains(p.Brand));
-            }
-
-            var total = await query.CountAsync();
-
-            // 🔥 SORT
-            query = sort switch
-            {
-                "price_asc" => query.OrderBy(p => p.Price),
-                "price_desc" => query.OrderByDescending(p => p.Price),
-                "rating" => query.OrderByDescending(p => p.Rating),
-                _ => query.OrderByDescending(p => p.CreatedAt),
-            };
-
-            var products = await query
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync();
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetById(Guid id)
+        {
+            var product = await _db.Products.FindAsync(id);
+            if (product == null)
+                return NotFound(new { message = "Товар не знайдено" });
 
             return Ok(new
             {
-                total,
-                page,
-                pageSize,
-                items = products.Select(p => new
-                {
-                    id = p.Id,
-                    title = p.Name,
-                    imageUrl = p.ImageUrl,
-                    price = p.Price,
-                    oldPrice = p.OldPrice,
-                    rating = p.Rating,
-                    reviewsCount = p.ReviewsCount,
-                    barcode = p.Barcode,
-                    category = p.Category,
-                    brand = p.Brand,
-                    volume = p.Volume // ✅ FIX
-                })
+                id = product.Id,
+                title = product.Name,
+                imageUrl = product.ImageUrl,
+                price = product.Price,
+                oldPrice = product.OldPrice,
+                brand = product.Brand,
+                barcode = product.Barcode,
+                rating = product.Rating,
+                reviewsCount = product.ReviewsCount,
+                category = product.Category,
+                volume = product.Volume,
+                description = product.Description
             });
         }
 
-        // ================= GET BY BARCODE =================
         [HttpGet("barcode/{barcode}")]
         public async Task<IActionResult> GetByBarcode(string barcode)
         {
             var product = await _db.Products
-                .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.Barcode == barcode);
-
             if (product == null)
                 return NotFound(new { message = "Товар не знайдено" });
 
