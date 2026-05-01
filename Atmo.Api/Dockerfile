@@ -1,9 +1,10 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
+
 COPY . .
 RUN grep -n "MigrateAsync\|MIGRATION" Program.cs || echo "MigrateAsync NOT FOUND in Program.cs"
-RUN dotnet restore
-RUN dotnet publish -c Release -o /app/publish
+RUN dotnet restore Atmo.Api.csproj
+RUN dotnet publish Atmo.Api.csproj -c Release -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app

@@ -56,11 +56,12 @@ public class AuthController : ControllerBase
 
         await _userManager.AddToRoleAsync(user, "User");
 
-        // ✅ КОДИРОВКА TOKEN
+        // 🔐 TOKEN
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
         var tokenEncoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
 
-        var baseUrl = _config["App:PublicUrl"] ?? "http://localhost:5000";
+        // ✅ ВАЖНО — берём из config
+        var baseUrl = _config["App:BaseUrl"] ?? "http://localhost:5249";
 
         var verifyUrl =
             $"{baseUrl}/api/auth/verify-email?email={Uri.EscapeDataString(email)}&token={tokenEncoded}";
@@ -83,7 +84,7 @@ public class AuthController : ControllerBase
         return Ok(new
         {
             message = "Registered successfully. Please confirm your email.",
-            verifyUrl // 👉 удобно для теста без почты
+            verifyUrl // 👈 для теста
         });
     }
 
@@ -171,7 +172,7 @@ public class AuthController : ControllerBase
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
         var tokenEncoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
 
-        var frontend = _config["App:FrontendUrl"] ?? "http://localhost:5173";
+        var frontend = _config["App:FrontendUrl"] ?? "http://localhost:3000";
 
         var link =
             $"{frontend}/reset-password?email={Uri.EscapeDataString(email)}&token={tokenEncoded}";

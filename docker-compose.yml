@@ -1,3 +1,5 @@
+version: '3.9'
+
 services:
   postgres:
     image: postgres:16
@@ -12,7 +14,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d atmo"]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -31,6 +33,8 @@ services:
       ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=atmo;Username=postgres;Password=postgres
     ports:
       - "5233:5233"
+    expose:
+      - "5233"
 
 volumes:
   postgres_data:
