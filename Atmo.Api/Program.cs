@@ -11,8 +11,6 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.WebHost.UseUrls("http://localhost:5000");
-
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 
@@ -25,13 +23,18 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod());
 });
 
+/// ✅ CONTROLLERS
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
 /// ✅ SWAGGER + JWT
 builder.Services.AddSwaggerGen(c =>
 {
-    c.SwaggerDoc("v1", new OpenApiInfo { Title = "Atmo.Api", Version = "v1" });
+    c.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "Atmo.Api",
+        Version = "v1"
+    });
 
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
@@ -40,7 +43,7 @@ builder.Services.AddSwaggerGen(c =>
         Scheme = "bearer",
         BearerFormat = "JWT",
         In = ParameterLocation.Header,
-        Description = "Bearer token"
+        Description = "Enter JWT token"
     });
 
     c.AddSecurityRequirement(new OpenApiSecurityRequirement
@@ -129,6 +132,7 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<AppDbContext>>();
+
     try
     {
         logger.LogInformation("Starting database migration...");
@@ -142,15 +146,11 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-/// ✅ DEV
-if (app.Environment.IsDevelopment())
-{
-    app.UseDeveloperExceptionPage();
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+/// 🔥 ВАЖНО: Swagger ВСЕГДА включен (не только Dev)
+app.UseSwagger();
+app.UseSwaggerUI();
 
-/// 🔥 ВАЖНО
+/// 🔥 MIDDLEWARE
 app.UseCors("dev");
 
 app.UseStaticFiles();
@@ -158,11 +158,12 @@ app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 
+/// 🔥 ROUTES
 app.MapControllers();
 
 app.MapGet("/", () => "API WORKS");
 
-/// ✅ TEST EMAIL (БЕЗ CancellationToken!)
+/// ✅ TEST EMAIL
 app.MapGet("/test-email", async (IEmailSender email) =>
 {
     await email.SendAsync(
