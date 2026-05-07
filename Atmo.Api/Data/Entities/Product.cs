@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace Atmo.Api.Data.Entities
 {
@@ -29,5 +29,7 @@ namespace Atmo.Api.Data.Entities
         public string Category { get; set; } = null!;
 
         public string? Volume { get; set; }
+
+        public List<string> Images { get; set; } = [];
     }
 }
