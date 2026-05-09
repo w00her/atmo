@@ -30,10 +30,6 @@ namespace Atmo.Api.Data.Entities
 
         public string? Volume { get; set; }
 
-        public List<string> Images { get; set; } = [];
-<<<<<<< HEAD
-=======
-
->>>>>>> d4252c4 (Add product images migration)
+        public List<string> Images { get; set; } = new();
     }
 }
