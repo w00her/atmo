@@ -4,43 +4,76 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Atmo.Api.Data;
 
-public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>
+public class AppDbContext
+    : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+    public AppDbContext(
+        DbContextOptions<AppDbContext> options
+    ) : base(options)
+    {
+    }
 
-    public DbSet<WishlistItem> Wishlist { get; set; }
+    public DbSet<WishlistItem> WishlistItems => Set<WishlistItem>();
 
     public DbSet<CartItem> CartItems => Set<CartItem>();
+
     public DbSet<Product> Products => Set<Product>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(
+        ModelBuilder modelBuilder
+    )
     {
         base.OnModelCreating(modelBuilder);
 
+        /// 🔥 USERS
         modelBuilder.Entity<ApplicationUser>(e =>
         {
-            e.Property(x => x.Email).HasMaxLength(256);
-            e.Property(x => x.NormalizedEmail).HasMaxLength(256);
-            e.Property(x => x.UserName).HasMaxLength(256);
-            e.Property(x => x.NormalizedUserName).HasMaxLength(256);
+            e.Property(x => x.Email)
+                .HasMaxLength(256);
 
-            e.Property(x => x.FirstName).HasMaxLength(100);
-            e.Property(x => x.LastName).HasMaxLength(100);
-            e.Property(x => x.MiddleName).HasMaxLength(100);
-            e.Property(x => x.Gender).HasMaxLength(20);
-            e.Property(x => x.PhoneNumber).HasMaxLength(30);
+            e.Property(x => x.NormalizedEmail)
+                .HasMaxLength(256);
 
-            e.Property(x => x.BirthDate).HasColumnType("date");
+            e.Property(x => x.UserName)
+                .HasMaxLength(256);
+
+            e.Property(x => x.NormalizedUserName)
+                .HasMaxLength(256);
+
+            e.Property(x => x.FirstName)
+                .HasMaxLength(100);
+
+            e.Property(x => x.LastName)
+                .HasMaxLength(100);
+
+            e.Property(x => x.MiddleName)
+                .HasMaxLength(100);
+
+            e.Property(x => x.Gender)
+                .HasMaxLength(20);
+
+            e.Property(x => x.PhoneNumber)
+                .HasMaxLength(30);
+
+            e.Property(x => x.BirthDate)
+                .HasColumnType("date");
         });
 
+        /// 🔥 ROLES
         modelBuilder.Entity<ApplicationRole>(e =>
         {
-            e.Property(x => x.Name).HasMaxLength(256);
-            e.Property(x => x.NormalizedName).HasMaxLength(256);
+            e.Property(x => x.Name)
+                .HasMaxLength(256);
+
+            e.Property(x => x.NormalizedName)
+                .HasMaxLength(256);
         });
 
+        /// 🔥 CART
         modelBuilder.Entity<CartItem>(entity =>
         {
+            entity.ToTable("CartItems");
+
             entity.HasKey(x => x.Id);
 
             entity.Property(x => x.ProductName)
@@ -68,7 +101,81 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
                 .OnDelete(DeleteBehavior.Cascade);
 
             entity.HasIndex(x => x.UserId);
-            entity.HasIndex(x => new { x.UserId, x.ProductId, x.Volume });
+
+            entity.HasIndex(x => new
+            {
+                x.UserId,
+                x.ProductId,
+                x.Volume
+            });
+        });
+
+        /// 🔥 WISHLIST
+        modelBuilder.Entity<WishlistItem>(entity =>
+        {
+            entity.ToTable("WishlistItems");
+
+            entity.HasKey(x => x.Id);
+
+            entity.HasOne(x => x.User)
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(x => x.Product)
+                .WithMany()
+                .HasForeignKey(x => x.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(x => x.UserId);
+
+            entity.HasIndex(x => new
+            {
+                x.UserId,
+                x.ProductId
+            }).IsUnique();
+        });
+
+        /// 🔥 PRODUCTS
+        modelBuilder.Entity<Product>(entity =>
+        {
+            entity.ToTable("Products");
+
+            entity.HasKey(x => x.Id);
+
+            entity.Property(x => x.Name)
+                .IsRequired()
+                .HasMaxLength(255);
+
+            entity.Property(x => x.Price)
+                .HasColumnType("numeric(10,2)");
+
+            entity.Property(x => x.OldPrice)
+                .HasColumnType("numeric(10,2)");
+
+            entity.Property(x => x.ImageUrl)
+                .HasMaxLength(500);
+
+            entity.Property(x => x.Description);
+
+            entity.Property(x => x.Brand)
+                .HasMaxLength(255);
+
+            entity.Property(x => x.Barcode)
+                .HasMaxLength(100);
+
+            entity.Property(x => x.Category)
+                .IsRequired()
+                .HasMaxLength(255);
+
+            entity.Property(x => x.Volume)
+                .HasMaxLength(100);
+
+            entity.Property(x => x.Rating)
+                .HasColumnType("numeric(3,2)");
+
+            entity.Property(x => x.CreatedAt)
+                .IsRequired();
         });
     }
 }
