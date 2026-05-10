@@ -29,6 +29,7 @@ builder.Services.AddCors(options =>
 
 /// ✅ CONTROLLERS
 builder.Services.AddControllers();
+
 builder.Services.AddEndpointsApiExplorer();
 
 /// ✅ SWAGGER
@@ -47,7 +48,7 @@ builder.Services.AddSwaggerGen(options =>
         Scheme = "bearer",
         BearerFormat = "JWT",
         In = ParameterLocation.Header,
-        Description = "Enter JWT token"
+        Description = "JWT Authorization header"
     });
 
     options.AddSecurityRequirement(new OpenApiSecurityRequirement
@@ -113,7 +114,7 @@ if (string.IsNullOrWhiteSpace(jwtOptions.Secret))
     throw new Exception("Jwt secret missing");
 }
 
-var signingKey = new SymmetricSecurityKey(
+var key = new SymmetricSecurityKey(
     Encoding.UTF8.GetBytes(jwtOptions.Secret));
 
 builder.Services
@@ -131,7 +132,7 @@ builder.Services
                 ValidIssuer = jwtOptions.Issuer,
                 ValidAudience = jwtOptions.Audience,
 
-                IssuerSigningKey = signingKey,
+                IssuerSigningKey = key,
 
                 ClockSkew = TimeSpan.Zero
             };
@@ -157,11 +158,12 @@ using (var scope = app.Services.CreateScope())
 
         await db.Database.MigrateAsync();
 
-        logger.LogInformation("Migrations applied.");
+        logger.LogInformation("Database ready.");
     }
     catch (Exception ex)
     {
-        logger.LogError(ex, "Migration error");
+        logger.LogError(ex, "Migration failed");
+
         throw;
     }
 }
@@ -181,11 +183,10 @@ using (var scope = app.Services.CreateScope())
 
     foreach (var role in roles)
     {
-        var exists =
-            await roleManager.RoleExistsAsync(role);
-
-        if (exists)
+        if (await roleManager.RoleExistsAsync(role))
+        {
             continue;
+        }
 
         var result =
             await roleManager.CreateAsync(
@@ -197,9 +198,9 @@ using (var scope = app.Services.CreateScope())
         if (!result.Succeeded)
         {
             throw new Exception(
-                $"Failed to create role {role}: " +
+                $"Role create error: " +
                 string.Join(
-                    ", ",
+                    "; ",
                     result.Errors.Select(x => x.Description)));
         }
     }
@@ -207,27 +208,36 @@ using (var scope = app.Services.CreateScope())
 
 /// ✅ SWAGGER
 app.UseSwagger();
+
 app.UseSwaggerUI();
 
-/// ✅ MIDDLEWARE
-app.UseCors("dev");
-
+/// ✅ STATIC FILES
 app.UseStaticFiles();
 
+/// ✅ ROUTING
+app.UseRouting();
+
+/// ✅ CORS
+app.UseCors("dev");
+
+/// ✅ AUTH
 app.UseAuthentication();
+
 app.UseAuthorization();
 
-/// ✅ ROUTES
+/// ✅ CONTROLLERS
 app.MapControllers();
 
+/// ✅ ROOT
 app.MapGet("/", () => "API WORKS");
 
 /// ✅ TEST EMAIL
-app.MapGet("/test-email",
+app.MapGet(
+    "/test-email",
     async (IEmailSender emailSender) =>
     {
         await emailSender.SendAsync(
-            "iivansheprut@gmail.com",
+            "d4078752@gmail.com",
             "TEST",
             "<h1>WORKS</h1>");
 
