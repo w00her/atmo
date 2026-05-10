@@ -1,7 +1,9 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
+﻿using System;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Atmo.Api.Data.Entities;
 
+[Table("Wishlist")]
 public class WishlistItem
 {
     public Guid Id { get; set; }
