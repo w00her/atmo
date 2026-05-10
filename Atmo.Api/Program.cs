@@ -211,14 +211,14 @@ app.UseSwagger();
 
 app.UseSwaggerUI();
 
-/// ✅ STATIC FILES
-app.UseStaticFiles();
-
 /// ✅ ROUTING
 app.UseRouting();
 
 /// ✅ CORS
 app.UseCors("AllowFrontend");
+
+/// ✅ STATIC FILES
+app.UseStaticFiles();
 
 /// ✅ AUTH
 app.UseAuthentication();
