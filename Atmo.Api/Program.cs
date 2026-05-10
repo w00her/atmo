@@ -18,7 +18,7 @@ builder.Logging.AddConsole();
 /// ✅ CORS
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("dev", policy =>
+    options.AddPolicy("AllowFrontend", policy =>
     {
         policy
             .AllowAnyOrigin()
@@ -218,7 +218,7 @@ app.UseStaticFiles();
 app.UseRouting();
 
 /// ✅ CORS
-app.UseCors("dev");
+app.UseCors("AllowFrontend");
 
 /// ✅ AUTH
 app.UseAuthentication();
