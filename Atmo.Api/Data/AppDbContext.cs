@@ -13,8 +13,8 @@ public class AppDbContext
     {
     }
 
-    /// 🔥 TABLES
-    public DbSet<WishlistItem> Wishlist
+    /// ✅ TABLES
+    public DbSet<WishlistItem> WishlistItems
         => Set<WishlistItem>();
 
     public DbSet<CartItem> CartItems
@@ -29,51 +29,51 @@ public class AppDbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        /// 🔥 USERS
-        modelBuilder.Entity<ApplicationUser>(e =>
+        /// ✅ USERS
+        modelBuilder.Entity<ApplicationUser>(entity =>
         {
-            e.Property(x => x.Email)
+            entity.Property(x => x.Email)
                 .HasMaxLength(256);
 
-            e.Property(x => x.NormalizedEmail)
+            entity.Property(x => x.NormalizedEmail)
                 .HasMaxLength(256);
 
-            e.Property(x => x.UserName)
+            entity.Property(x => x.UserName)
                 .HasMaxLength(256);
 
-            e.Property(x => x.NormalizedUserName)
+            entity.Property(x => x.NormalizedUserName)
                 .HasMaxLength(256);
 
-            e.Property(x => x.FirstName)
+            entity.Property(x => x.FirstName)
                 .HasMaxLength(100);
 
-            e.Property(x => x.LastName)
+            entity.Property(x => x.LastName)
                 .HasMaxLength(100);
 
-            e.Property(x => x.MiddleName)
+            entity.Property(x => x.MiddleName)
                 .HasMaxLength(100);
 
-            e.Property(x => x.Gender)
+            entity.Property(x => x.Gender)
                 .HasMaxLength(20);
 
-            e.Property(x => x.PhoneNumber)
+            entity.Property(x => x.PhoneNumber)
                 .HasMaxLength(30);
 
-            e.Property(x => x.BirthDate)
+            entity.Property(x => x.BirthDate)
                 .HasColumnType("date");
         });
 
-        /// 🔥 ROLES
-        modelBuilder.Entity<ApplicationRole>(e =>
+        /// ✅ ROLES
+        modelBuilder.Entity<ApplicationRole>(entity =>
         {
-            e.Property(x => x.Name)
+            entity.Property(x => x.Name)
                 .HasMaxLength(256);
 
-            e.Property(x => x.NormalizedName)
+            entity.Property(x => x.NormalizedName)
                 .HasMaxLength(256);
         });
 
-        /// 🔥 CART
+        /// ✅ CART
         modelBuilder.Entity<CartItem>(entity =>
         {
             entity.ToTable("CartItems");
@@ -114,10 +114,10 @@ public class AppDbContext
             });
         });
 
-        /// 🔥 WISHLIST
+        /// ✅ WISHLIST
         modelBuilder.Entity<WishlistItem>(entity =>
         {
-            entity.ToTable("Wishlist");
+            entity.ToTable("WishlistItems");
 
             entity.HasKey(x => x.Id);
 
@@ -146,7 +146,7 @@ public class AppDbContext
             }).IsUnique();
         });
 
-        /// 🔥 PRODUCTS
+        /// ✅ PRODUCTS
         modelBuilder.Entity<Product>(entity =>
         {
             entity.ToTable("Products");
@@ -187,7 +187,6 @@ public class AppDbContext
             entity.Property(x => x.CreatedAt)
                 .IsRequired();
 
-            /// 🔥 PostgreSQL text[]
             entity.Property(x => x.Images)
                 .HasColumnType("text[]");
         });
