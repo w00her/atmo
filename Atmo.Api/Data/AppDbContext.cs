@@ -13,22 +13,19 @@ public class AppDbContext
     {
     }
 
-    /// ✅ TABLES
-    public DbSet<Product> Products
-        => Set<Product>();
+    /// TABLES
+    public DbSet<Product> Products => Set<Product>();
 
-    public DbSet<CartItem> CartItems
-        => Set<CartItem>();
+    public DbSet<CartItem> CartItems => Set<CartItem>();
 
-    public DbSet<WishlistItem> Wishlist
-        => Set<WishlistItem>();
+    public DbSet<WishlistItem> Wishlist => Set<WishlistItem>();
 
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
-        /// ✅ USERS
+        /// USERS
         modelBuilder.Entity<ApplicationUser>(entity =>
         {
             entity.Property(x => x.FirstName)
@@ -50,7 +47,7 @@ public class AppDbContext
                 .HasColumnType("date");
         });
 
-        /// ✅ PRODUCTS
+        /// PRODUCTS
         modelBuilder.Entity<Product>(entity =>
         {
             entity.ToTable("Products");
@@ -68,6 +65,7 @@ public class AppDbContext
                 .HasColumnType("numeric(10,2)");
 
             entity.Property(x => x.ImageUrl)
+                .IsRequired()
                 .HasMaxLength(500);
 
             entity.Property(x => x.Brand)
@@ -77,6 +75,7 @@ public class AppDbContext
                 .HasMaxLength(100);
 
             entity.Property(x => x.Category)
+                .IsRequired()
                 .HasMaxLength(255);
 
             entity.Property(x => x.Volume)
@@ -89,7 +88,7 @@ public class AppDbContext
                 .HasColumnType("text[]");
         });
 
-        /// ✅ CART
+        /// CART
         modelBuilder.Entity<CartItem>(entity =>
         {
             entity.ToTable("CartItems");
@@ -101,6 +100,7 @@ public class AppDbContext
                 .HasMaxLength(255);
 
             entity.Property(x => x.ProductImageUrl)
+                .IsRequired()
                 .HasMaxLength(500);
 
             entity.Property(x => x.Price)
@@ -113,9 +113,16 @@ public class AppDbContext
                 .WithMany()
                 .HasForeignKey(x => x.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(x => new
+            {
+                x.UserId,
+                x.ProductId,
+                x.Volume
+            });
         });
 
-        /// ✅ WISHLIST
+        /// WISHLIST
         modelBuilder.Entity<WishlistItem>(entity =>
         {
             entity.ToTable("Wishlist");
@@ -131,6 +138,8 @@ public class AppDbContext
                 .WithMany()
                 .HasForeignKey(x => x.ProductId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(x => x.ProductId);
 
             entity.HasIndex(x => new
             {

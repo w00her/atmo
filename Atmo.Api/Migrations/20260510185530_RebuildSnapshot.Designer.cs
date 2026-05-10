@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Atmo.Api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260510181747_FixWishlistFinal")]
-    partial class FixWishlistFinal
+    [Migration("20260510185530_RebuildSnapshot")]
+    partial class RebuildSnapshot
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -178,7 +178,7 @@ namespace Atmo.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "ProductId", "Volume");
 
                     b.ToTable("CartItems", (string)null);
                 });

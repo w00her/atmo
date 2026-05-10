@@ -175,7 +175,7 @@ namespace Atmo.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "ProductId", "Volume");
 
                     b.ToTable("CartItems", (string)null);
                 });
