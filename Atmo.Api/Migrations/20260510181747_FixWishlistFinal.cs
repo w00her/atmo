@@ -5,7 +5,7 @@
 namespace Atmo.Api.Migrations
 {
     /// <inheritdoc />
-    public partial class FixWishlistV2 : Migration
+    public partial class FixWishlistFinal : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
