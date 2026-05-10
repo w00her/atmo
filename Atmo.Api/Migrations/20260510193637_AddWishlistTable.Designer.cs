@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Atmo.Api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260510185530_RebuildSnapshot")]
-    partial class RebuildSnapshot
+    [Migration("20260510193637_AddWishlistTable")]
+    partial class AddWishlistTable
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
