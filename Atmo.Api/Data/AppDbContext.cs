@@ -13,7 +13,8 @@ public class AppDbContext
     {
     }
 
-    public DbSet<WishlistItem> WishlistItems
+    /// 🔥 TABLES
+    public DbSet<WishlistItem> Wishlist
         => Set<WishlistItem>();
 
     public DbSet<CartItem> CartItems
@@ -116,9 +117,15 @@ public class AppDbContext
         /// 🔥 WISHLIST
         modelBuilder.Entity<WishlistItem>(entity =>
         {
-            entity.ToTable("WishlistItems");
+            entity.ToTable("Wishlist");
 
             entity.HasKey(x => x.Id);
+
+            entity.Property(x => x.UserId)
+                .IsRequired();
+
+            entity.Property(x => x.ProductId)
+                .IsRequired();
 
             entity.HasOne(x => x.User)
                 .WithMany()
@@ -180,7 +187,7 @@ public class AppDbContext
             entity.Property(x => x.CreatedAt)
                 .IsRequired();
 
-            /// 🔥 Images List<string>
+            /// 🔥 PostgreSQL text[]
             entity.Property(x => x.Images)
                 .HasColumnType("text[]");
         });
