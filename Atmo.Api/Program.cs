@@ -1,15 +1,13 @@
+using System.Text;
 using Atmo.Api.Data;
 using Atmo.Api.Data.Entities;
 using Atmo.Api.Models;
 using Atmo.Api.Services;
-
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-
-using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,45 +29,41 @@ builder.Services.AddCors(options =>
 
 /// ✅ CONTROLLERS
 builder.Services.AddControllers();
-
 builder.Services.AddEndpointsApiExplorer();
 
-/// ✅ SWAGGER + JWT
-builder.Services.AddSwaggerGen(c =>
+/// ✅ SWAGGER
+builder.Services.AddSwaggerGen(options =>
 {
-    c.SwaggerDoc("v1", new OpenApiInfo
+    options.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "Atmo.Api",
         Version = "v1"
     });
 
-    c.AddSecurityDefinition("Bearer",
-        new OpenApiSecurityScheme
-        {
-            Name = "Authorization",
-            Type = SecuritySchemeType.Http,
-            Scheme = "bearer",
-            BearerFormat = "JWT",
-            In = ParameterLocation.Header,
-            Description = "Enter JWT token"
-        });
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Enter JWT token"
+    });
 
-    c.AddSecurityRequirement(
-        new OpenApiSecurityRequirement
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
         {
+            new OpenApiSecurityScheme
             {
-                new OpenApiSecurityScheme
+                Reference = new OpenApiReference
                 {
-                    Reference =
-                        new OpenApiReference
-                        {
-                            Type = ReferenceType.SecurityScheme,
-                            Id = "Bearer"
-                        }
-                },
-                Array.Empty<string>()
-            }
-        });
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
+    });
 });
 
 /// ✅ DATABASE
@@ -96,37 +90,34 @@ builder.Services
     .AddSignInManager<SignInManager<ApplicationUser>>()
     .AddDefaultTokenProviders();
 
-/// ✅ SENDGRID
+/// ✅ SERVICES
 builder.Services.Configure<SendGridOptions>(
     builder.Configuration.GetSection("SendGrid"));
 
-builder.Services.AddScoped<IEmailSender,
-    SendGridEmailSender>();
+builder.Services.AddScoped<IEmailSender, SendGridEmailSender>();
 
-/// ✅ JWT OPTIONS
 builder.Services.Configure<JwtOptions>(
     builder.Configuration.GetSection("Jwt"));
 
-builder.Services.AddScoped<IJwtTokenService,
-    JwtTokenService>();
+builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 
-/// ✅ JWT AUTH
-var jwtOptions = builder.Configuration
-    .GetSection("Jwt")
-    .Get<JwtOptions>()
-    ?? throw new Exception("Jwt options missing");
+/// ✅ JWT
+var jwtOptions =
+    builder.Configuration
+        .GetSection("Jwt")
+        .Get<JwtOptions>()
+    ?? throw new Exception("Jwt configuration missing");
 
 if (string.IsNullOrWhiteSpace(jwtOptions.Secret))
 {
-    throw new Exception("Jwt Secret missing");
+    throw new Exception("Jwt secret missing");
 }
 
-var key = new SymmetricSecurityKey(
+var signingKey = new SymmetricSecurityKey(
     Encoding.UTF8.GetBytes(jwtOptions.Secret));
 
 builder.Services
-    .AddAuthentication(
-        JwtBearerDefaults.AuthenticationScheme)
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.TokenValidationParameters =
@@ -140,7 +131,7 @@ builder.Services
                 ValidIssuer = jwtOptions.Issuer,
                 ValidAudience = jwtOptions.Audience,
 
-                IssuerSigningKey = key,
+                IssuerSigningKey = signingKey,
 
                 ClockSkew = TimeSpan.Zero
             };
@@ -150,75 +141,37 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-/// ✅ MIGRATIONS
+/// ✅ AUTO MIGRATIONS
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider
-        .GetRequiredService<AppDbContext>();
+    var services = scope.ServiceProvider;
 
-    var logger = scope.ServiceProvider
-        .GetRequiredService<ILogger<AppDbContext>>();
+    var db = services.GetRequiredService<AppDbContext>();
+
+    var logger =
+        services.GetRequiredService<ILogger<Program>>();
 
     try
     {
-        logger.LogInformation(
-            "Starting database migration...");
+        logger.LogInformation("Applying migrations...");
 
         await db.Database.MigrateAsync();
 
-        logger.LogInformation(
-            "Database migration completed.");
+        logger.LogInformation("Migrations applied.");
     }
     catch (Exception ex)
     {
-        logger.LogError(
-            ex,
-            "Database migration failed!");
-
+        logger.LogError(ex, "Migration error");
         throw;
     }
 }
 
-/// ✅ SWAGGER
-app.UseSwagger();
-
-app.UseSwaggerUI();
-
-/// ✅ STATIC FILES
-app.UseStaticFiles();
-
-/// ✅ CORS
-app.UseCors("dev");
-
-/// ✅ AUTH
-app.UseAuthentication();
-
-app.UseAuthorization();
-
-/// ✅ CONTROLLERS
-app.MapControllers();
-
-/// ✅ ROOT
-app.MapGet("/", () => "API WORKS");
-
-/// ✅ TEST EMAIL
-app.MapGet("/test-email",
-    async (IEmailSender email) =>
-    {
-        await email.SendAsync(
-            "iivansheprut@gmail.com",
-            "TEST",
-            "<h1>WORKS</h1>");
-
-        return Results.Ok("OK");
-    });
-
 /// ✅ SEED ROLES
 using (var scope = app.Services.CreateScope())
 {
-    var roleManager = scope.ServiceProvider
-        .GetRequiredService<
-            RoleManager<ApplicationRole>>();
+    var roleManager =
+        scope.ServiceProvider
+            .GetRequiredService<RoleManager<ApplicationRole>>();
 
     string[] roles =
     {
@@ -228,26 +181,57 @@ using (var scope = app.Services.CreateScope())
 
     foreach (var role in roles)
     {
-        if (!await roleManager.RoleExistsAsync(role))
-        {
-            var result =
-                await roleManager.CreateAsync(
-                    new ApplicationRole
-                    {
-                        Name = role
-                    });
+        var exists =
+            await roleManager.RoleExistsAsync(role);
 
-            if (!result.Succeeded)
-            {
-                throw new Exception(
-                    "Role create error: " +
-                    string.Join(
-                        "; ",
-                        result.Errors.Select(
-                            e => e.Description)));
-            }
+        if (exists)
+            continue;
+
+        var result =
+            await roleManager.CreateAsync(
+                new ApplicationRole
+                {
+                    Name = role
+                });
+
+        if (!result.Succeeded)
+        {
+            throw new Exception(
+                $"Failed to create role {role}: " +
+                string.Join(
+                    ", ",
+                    result.Errors.Select(x => x.Description)));
         }
     }
 }
+
+/// ✅ SWAGGER
+app.UseSwagger();
+app.UseSwaggerUI();
+
+/// ✅ MIDDLEWARE
+app.UseCors("dev");
+
+app.UseStaticFiles();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+/// ✅ ROUTES
+app.MapControllers();
+
+app.MapGet("/", () => "API WORKS");
+
+/// ✅ TEST EMAIL
+app.MapGet("/test-email",
+    async (IEmailSender emailSender) =>
+    {
+        await emailSender.SendAsync(
+            "iivansheprut@gmail.com",
+            "TEST",
+            "<h1>WORKS</h1>");
+
+        return Results.Ok("EMAIL SENT");
+    });
 
 app.Run();
