@@ -13,11 +13,14 @@ public class AppDbContext
     {
     }
 
-    public DbSet<WishlistItem> WishlistItems => Set<WishlistItem>();
+    public DbSet<WishlistItem> WishlistItems
+        => Set<WishlistItem>();
 
-    public DbSet<CartItem> CartItems => Set<CartItem>();
+    public DbSet<CartItem> CartItems
+        => Set<CartItem>();
 
-    public DbSet<Product> Products => Set<Product>();
+    public DbSet<Product> Products
+        => Set<Product>();
 
     protected override void OnModelCreating(
         ModelBuilder modelBuilder
@@ -176,6 +179,10 @@ public class AppDbContext
 
             entity.Property(x => x.CreatedAt)
                 .IsRequired();
+
+            /// 🔥 Images List<string>
+            entity.Property(x => x.Images)
+                .HasColumnType("text[]");
         });
     }
 }
