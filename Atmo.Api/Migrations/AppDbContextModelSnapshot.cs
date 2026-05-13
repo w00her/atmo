@@ -231,6 +231,9 @@ namespace Atmo.Api.Migrations
                     b.Property<int>("ReviewsCount")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Views")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Volume")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");

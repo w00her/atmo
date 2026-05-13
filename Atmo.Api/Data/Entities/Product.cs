@@ -24,7 +24,10 @@ namespace Atmo.Api.Data.Entities
 
         public int ReviewsCount { get; set; } = 0;
 
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public int Views { get; set; } = 0;
+
+        public DateTime CreatedAt { get; set; } =
+            DateTime.UtcNow;
 
         public string Category { get; set; } = null!;
 
