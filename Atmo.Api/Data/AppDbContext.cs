@@ -13,7 +13,8 @@ public class AppDbContext
     {
     }
 
-    /// TABLES
+    /// TABLES 
+    public DbSet<ProductReview> ProductReviews => Set<ProductReview>();
     public DbSet<Product> Products => Set<Product>();
 
     public DbSet<CartItem> CartItems => Set<CartItem>();

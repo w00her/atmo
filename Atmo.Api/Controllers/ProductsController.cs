@@ -17,7 +17,7 @@ namespace Atmo.Api.Controllers
             _db = db;
         }
 
-        // ================= GET ALL =================
+        // GET ALL 
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
@@ -47,7 +47,7 @@ namespace Atmo.Api.Controllers
             }));
         }
 
-        // ================= GET BY ID =================
+        //  GET BY ID 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(Guid id)
         {
@@ -90,7 +90,7 @@ namespace Atmo.Api.Controllers
             });
         }
 
-        // ================= GET BY BARCODE =================
+        // GET BY BARCODE 
         [HttpGet("barcode/{barcode}")]
         public async Task<IActionResult> GetByBarcode(string barcode)
         {
