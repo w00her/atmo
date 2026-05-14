@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Atmo.Api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260514220543_AddProductReviews")]
+    [Migration("20260514224726_AddProductReviews")]
     partial class AddProductReviews
     {
         /// <inheritdoc />
