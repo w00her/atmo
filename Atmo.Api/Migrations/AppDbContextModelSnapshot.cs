@@ -284,7 +284,7 @@ namespace Atmo.Api.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("ProductReviews");
+                    b.ToTable("ProductReviews", (string)null);
                 });
 
             modelBuilder.Entity("Atmo.Api.Data.Entities.WishlistItem", b =>

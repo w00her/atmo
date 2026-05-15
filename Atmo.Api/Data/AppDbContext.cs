@@ -13,8 +13,9 @@ public class AppDbContext
     {
     }
 
-    /// TABLES 
+    /// TABLES
     public DbSet<ProductReview> ProductReviews => Set<ProductReview>();
+
     public DbSet<Product> Products => Set<Product>();
 
     public DbSet<CartItem> CartItems => Set<CartItem>();
@@ -87,6 +88,33 @@ public class AppDbContext
 
             entity.Property(x => x.Images)
                 .HasColumnType("text[]");
+        });
+
+        /// PRODUCT REVIEWS
+        modelBuilder.Entity<ProductReview>(entity =>
+        {
+            entity.ToTable("ProductReviews");
+
+            entity.HasKey(x => x.Id);
+
+            entity.Property(x => x.Name)
+                .IsRequired();
+
+            entity.Property(x => x.Email)
+                .IsRequired();
+
+            entity.Property(x => x.Text)
+                .IsRequired();
+
+            entity.Property(x => x.Images)
+                .HasColumnType("text[]");
+
+            entity.HasOne(x => x.Product)
+                .WithMany()
+                .HasForeignKey(x => x.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(x => x.ProductId);
         });
 
         /// CART

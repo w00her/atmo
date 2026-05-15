@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Atmo.Api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260514224726_AddProductReviews")]
+    [Migration("20260515085939_AddProductReviews")]
     partial class AddProductReviews
     {
         /// <inheritdoc />
@@ -287,7 +287,7 @@ namespace Atmo.Api.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("ProductReviews");
+                    b.ToTable("ProductReviews", (string)null);
                 });
 
             modelBuilder.Entity("Atmo.Api.Data.Entities.WishlistItem", b =>
