@@ -43,21 +43,54 @@ public class ProductReviewsController : ControllerBase
     public async Task<IActionResult> CreateReview(
         [FromBody] CreateProductReviewDto dto)
     {
+        var product = await _db.Products
+            .FirstOrDefaultAsync(x =>
+                x.Id == dto.ProductId);
+
+        if (product == null)
+        {
+            return NotFound(
+                "Product not found");
+        }
+
         var review = new ProductReview
         {
             Id = Guid.NewGuid(),
+
             ProductId = dto.ProductId,
+
             Name = dto.Name,
+
             Email = dto.Email,
+
             Rating = dto.Rating,
+
             Text = dto.Text,
+
             Images = dto.Images ?? [],
+
             LikesCount = 0,
+
             DislikesCount = 0,
+
             CreatedAt = DateTime.UtcNow
         };
 
         _db.ProductReviews.Add(review);
+
+        await _db.SaveChangesAsync();
+
+        /// 🔥 RECALCULATE PRODUCT RATING
+        var reviews = await _db.ProductReviews
+            .Where(x =>
+                x.ProductId == dto.ProductId)
+            .ToListAsync();
+
+        product.Rating = Convert.ToDecimal(
+            reviews.Average(x => x.Rating)
+        );
+
+        product.ReviewsCount = reviews.Count;
 
         await _db.SaveChangesAsync();
 
