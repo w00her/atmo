@@ -35,12 +35,12 @@ deploy-test:
     - |
       ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no -p ${SSH_PORT} ${SSH_USER}@${SSH_HOST} << ENDSSH
         docker login -u ${CI_REGISTRY_USER} -p ${CI_REGISTRY_PASSWORD} ${CI_REGISTRY}
-        docker pull ${CI_REGISTRY_IMAGE}:latest
+        docker pull ${CI_REGISTRY_IMAGE}:test
         cd /home/toor/app
         docker stop atmo-api || true
         docker rm atmo-api || true
         export DB_CONNECTION="Host=${DB_HOST};Port=5432;Database=${DB_NAME_TEST};Username=${DB_USER_TEST};Password=${DB_PASSWORD_TEST}"
-        export APP_IMAGE="${CI_REGISTRY_IMAGE}:latest"
+        export APP_IMAGE="${CI_REGISTRY_IMAGE}:test"
         docker compose up -d --force-recreate atmo-api
       ENDSSH
 
@@ -59,11 +59,11 @@ deploy-prod:
     - |
       ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no -p ${SSH_PORT_PROD} ${SSH_USER}@${SSH_HOST_PROD} << ENDSSH
         docker login -u ${CI_REGISTRY_USER} -p ${CI_REGISTRY_PASSWORD} ${CI_REGISTRY}
-        docker pull ${CI_REGISTRY_IMAGE}:latest
+        docker pull ${CI_REGISTRY_IMAGE}:main
         cd /home/toor/app
         docker stop atmo-api || true
         docker rm atmo-api || true
         export DB_CONNECTION="Host=${DB_HOST};Port=5432;Database=${DB_NAME_PROD};Username=${DB_USER_PROD};Password=${DB_PASSWORD_PROD}"
-        export APP_IMAGE="${CI_REGISTRY_IMAGE}:latest"
+        export APP_IMAGE="${CI_REGISTRY_IMAGE}:main"
         docker compose up -d --force-recreate atmo-api
       ENDSSH
