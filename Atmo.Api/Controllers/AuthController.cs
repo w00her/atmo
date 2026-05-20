@@ -29,8 +29,8 @@ public class AuthController : ControllerBase
         _config = config;
     }
 
-    // ================= REGISTER =================
-    [HttpPost("register")]
+    //REGISTER
+    [HttpPost("register")] 
     public async Task<IActionResult> Register(RegisterDto dto)
     {
         var email = (dto.Email ?? "").Trim().ToLowerInvariant();
@@ -56,11 +56,10 @@ public class AuthController : ControllerBase
 
         await _userManager.AddToRoleAsync(user, "User");
 
-        // 🔐 TOKEN
+        // TOKEN
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
         var tokenEncoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
 
-        // ✅ ВАЖНО — берём из config
         var baseUrl = _config["App:BaseUrl"] ?? "http://localhost:5249";
 
         var verifyUrl =
@@ -84,11 +83,11 @@ public class AuthController : ControllerBase
         return Ok(new
         {
             message = "Registered successfully. Please confirm your email.",
-            verifyUrl // 👈 для теста
+            verifyUrl 
         });
     }
 
-    // ================= VERIFY EMAIL =================
+    // VERIFY EMAIL
     [HttpGet("verify-email")]
     public async Task<IActionResult> VerifyEmail(
         [FromQuery] string email,
@@ -122,7 +121,7 @@ public class AuthController : ControllerBase
         return Ok("Email confirmed successfully.");
     }
 
-    // ================= LOGIN =================
+    //LOGIN
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginDto dto)
     {
@@ -155,7 +154,7 @@ public class AuthController : ControllerBase
         });
     }
 
-    // ================= FORGOT PASSWORD =================
+    // FORGOT PASSWORD
     [HttpPost("forgot-password")]
     public async Task<IActionResult> ForgotPassword(ForgotPasswordDto dto)
     {
@@ -194,7 +193,7 @@ public class AuthController : ControllerBase
         return Ok(new { message = "If the email exists, we sent a reset link." });
     }
 
-    // ================= RESET PASSWORD =================
+    // RESET PASSWORD
     [HttpPost("reset-password")]
     public async Task<IActionResult> ResetPassword(ResetPasswordDto dto)
     {

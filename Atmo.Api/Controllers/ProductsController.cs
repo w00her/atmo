@@ -61,7 +61,6 @@ namespace Atmo.Api.Controllers
                 });
             }
 
-            // 🔥 увеличиваем просмотры
             product.Views += 1;
 
             await _db.SaveChangesAsync();
@@ -129,7 +128,7 @@ namespace Atmo.Api.Controllers
             });
         }
 
-        // ================= SEARCH =================
+        //  SEARCH 
         [HttpGet("search")]
         public async Task<IActionResult> Search(string query)
         {
@@ -173,7 +172,7 @@ namespace Atmo.Api.Controllers
             }));
         }
 
-        // ================= CREATE =================
+        //  CREATE 
         [HttpPost]
         [Authorize]
         public async Task<IActionResult> Create(
@@ -215,7 +214,7 @@ namespace Atmo.Api.Controllers
             return Ok(product);
         }
 
-        // ================= UPDATE =================
+        // UPDATE 
         [HttpPut("{id}")]
         [Authorize]
         public async Task<IActionResult> Update(
@@ -259,7 +258,7 @@ namespace Atmo.Api.Controllers
             return Ok(product);
         }
 
-        // ================= DELETE =================
+        // DELETE
         [HttpDelete("{id}")]
         [Authorize]
         public async Task<IActionResult> Delete(Guid id)

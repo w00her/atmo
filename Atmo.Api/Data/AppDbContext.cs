@@ -1,4 +1,5 @@
 ﻿using Atmo.Api.Data.Entities;
+using Atmo.Api.Models;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,7 +14,6 @@ public class AppDbContext
     {
     }
 
-    /// TABLES
     public DbSet<ProductReview> ProductReviews => Set<ProductReview>();
 
     public DbSet<Product> Products => Set<Product>();
@@ -22,12 +22,15 @@ public class AppDbContext
 
     public DbSet<WishlistItem> Wishlist => Set<WishlistItem>();
 
+    public DbSet<Order> Orders => Set<Order>();
+
+    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
-        /// USERS
         modelBuilder.Entity<ApplicationUser>(entity =>
         {
             entity.Property(x => x.FirstName)
@@ -49,7 +52,6 @@ public class AppDbContext
                 .HasColumnType("date");
         });
 
-        /// PRODUCTS
         modelBuilder.Entity<Product>(entity =>
         {
             entity.ToTable("Products");
@@ -90,7 +92,6 @@ public class AppDbContext
                 .HasColumnType("text[]");
         });
 
-        /// PRODUCT REVIEWS
         modelBuilder.Entity<ProductReview>(entity =>
         {
             entity.ToTable("ProductReviews");
@@ -117,7 +118,6 @@ public class AppDbContext
             entity.HasIndex(x => x.ProductId);
         });
 
-        /// CART
         modelBuilder.Entity<CartItem>(entity =>
         {
             entity.ToTable("CartItems");
@@ -151,7 +151,6 @@ public class AppDbContext
             });
         });
 
-        /// WISHLIST
         modelBuilder.Entity<WishlistItem>(entity =>
         {
             entity.ToTable("Wishlist");
@@ -175,6 +174,55 @@ public class AppDbContext
                 x.UserId,
                 x.ProductId
             }).IsUnique();
+        });
+
+        modelBuilder.Entity<Order>(entity =>
+        {
+            entity.ToTable("Orders");
+
+            entity.HasKey(x => x.Id);
+
+            entity.Property(x => x.OrderNumber)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(x => x.Total)
+                .HasColumnType("numeric(10,2)");
+
+            entity.Property(x => x.Status)
+                .IsRequired()
+                .HasMaxLength(50);
+
+            entity.HasMany(x => x.Items)
+                .WithOne()
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(x => x.UserId);
+
+            entity.HasIndex(x => x.OrderNumber);
+        });
+
+        modelBuilder.Entity<OrderItem>(entity =>
+        {
+            entity.ToTable("OrderItems");
+
+            entity.HasKey(x => x.Id);
+
+            entity.Property(x => x.ProductName)
+                .IsRequired()
+                .HasMaxLength(255);
+
+            entity.Property(x => x.ProductImage)
+                .HasMaxLength(500);
+
+            entity.Property(x => x.Volume)
+                .HasMaxLength(100);
+
+            entity.Property(x => x.Price)
+                .HasColumnType("numeric(10,2)");
+
+            entity.HasIndex(x => x.OrderId);
         });
     }
 }

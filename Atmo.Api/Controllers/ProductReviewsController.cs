@@ -80,7 +80,7 @@ public class ProductReviewsController : ControllerBase
 
         await _db.SaveChangesAsync();
 
-        /// 🔥 RECALCULATE PRODUCT RATING
+        //RECALCULATE PRODUCT RATING
         var reviews = await _db.ProductReviews
             .Where(x =>
                 x.ProductId == dto.ProductId)

@@ -142,7 +142,7 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-/// ✅ AUTO MIGRATIONS
+/// AUTO MIGRATIONS
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
@@ -168,7 +168,7 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-/// ✅ SEED ROLES
+///  SEED ROLES
 using (var scope = app.Services.CreateScope())
 {
     var roleManager =
@@ -206,32 +206,25 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-/// ✅ SWAGGER
 app.UseSwagger();
 
 app.UseSwaggerUI();
 
-/// ✅ ROUTING
 app.UseRouting();
 
-/// ✅ CORS
 app.UseCors("AllowFrontend");
 
-/// ✅ STATIC FILES
 app.UseStaticFiles();
 
-/// ✅ AUTH
 app.UseAuthentication();
 
 app.UseAuthorization();
 
-/// ✅ CONTROLLERS
 app.MapControllers();
 
-/// ✅ ROOT
 app.MapGet("/", () => "API WORKS");
 
-/// ✅ TEST EMAIL
+///  TEST EMAIL
 app.MapGet(
     "/test-email",
     async (IEmailSender emailSender) =>
