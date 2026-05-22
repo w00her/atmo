@@ -26,6 +26,8 @@ public class AppDbContext
 
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
 
+    public DbSet<Address> Addresses => Set<Address>();
+
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {
@@ -223,6 +225,32 @@ public class AppDbContext
                 .HasColumnType("numeric(10,2)");
 
             entity.HasIndex(x => x.OrderId);
+        });
+
+        modelBuilder.Entity<Address>(entity =>
+        {
+            entity.ToTable("Addresses");
+
+            entity.HasKey(x => x.Id);
+
+            entity.Property(x => x.City)
+                .IsRequired()
+                .HasMaxLength(255);
+
+            entity.Property(x => x.AddressLine)
+                .IsRequired()
+                .HasMaxLength(500);
+
+            entity.Property(x => x.Type)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.HasOne(x => x.User)
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(x => x.UserId);
         });
     }
 }
