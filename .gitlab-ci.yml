@@ -22,7 +22,7 @@ sonar:
     - "dotnet sonarscanner begin /k:\"atmo\" /d:sonar.token=\"$SONAR_TOKEN\" /d:sonar.host.url=\"$SONAR_HOST_URL\""
     - "dotnet build Atmo.Api/Atmo.Api.sln || dotnet build Atmo.Api/"
     - "dotnet sonarscanner end /d:sonar.token=\"$SONAR_TOKEN\""
-    - echo "SonarQube report: $SONAR_HOST_URL/dashboard?id=atmo"
+    - "echo SonarQube report: $SONAR_HOST_URL/dashboard?id=atmo"
   allow_failure: true
   rules:
     - if: $CI_COMMIT_BRANCH == 'main'
