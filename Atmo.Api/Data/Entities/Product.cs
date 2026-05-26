@@ -33,6 +33,6 @@ namespace Atmo.Api.Data.Entities
 
         public string? Volume { get; set; }
 
-        public List<string> Images { get; set; } = new();
+        public List<string> Images { get; set; } = [];
     }
 }

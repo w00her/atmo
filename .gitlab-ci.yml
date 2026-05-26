@@ -1,7 +1,32 @@
 stages:
+  - sonar
   - build
   - deploy-test
   - deploy-prod
+
+sonar:
+  stage: sonar
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  variables:
+    SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
+    GIT_DEPTH: "0"
+  cache:
+    policy: pull-push
+    key: "sonar-cache-$CI_COMMIT_REF_SLUG"
+    paths:
+      - "${SONAR_USER_HOME}/cache"
+      - sonar-scanner/
+  script:
+    - "dotnet tool install --global dotnet-sonarscanner"
+    - "export PATH=\"$PATH:$HOME/.dotnet/tools\""
+    - "dotnet sonarscanner begin /k:\"atmo\" /d:sonar.token=\"$SONAR_TOKEN\" /d:sonar.host.url=\"$SONAR_HOST_URL\""
+    - "dotnet build Atmo.Api/Atmo.Api.sln || dotnet build Atmo.Api/"
+    - "dotnet sonarscanner end /d:sonar.token=\"$SONAR_TOKEN\""
+    - "echo SonarQube report: $SONAR_HOST_URL/dashboard?id=atmo"
+  allow_failure: true
+  rules:
+    - if: $CI_COMMIT_BRANCH == 'main'
+    - if: $CI_COMMIT_BRANCH == 'test'
 
 build:
   stage: build
@@ -35,7 +60,7 @@ deploy-test:
     - |
       ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no -p ${SSH_PORT} ${SSH_USER}@${SSH_HOST} << ENDSSH
         docker login -u ${CI_REGISTRY_USER} -p ${CI_REGISTRY_PASSWORD} ${CI_REGISTRY}
-        docker pull ${CI_REGISTRY_IMAGE}:latest
+        docker pull ${CI_REGISTRY_IMAGE}:test
         cd /home/toor/app
         docker stop atmo-api || true
         docker rm atmo-api || true
@@ -64,6 +89,6 @@ deploy-prod:
         docker stop atmo-api || true
         docker rm atmo-api || true
         export DB_CONNECTION="Host=${DB_HOST};Port=5432;Database=${DB_NAME_PROD};Username=${DB_USER_PROD};Password=${DB_PASSWORD_PROD}"
-        export APP_IMAGE="${CI_REGISTRY_IMAGE}:latest"
+        export APP_IMAGE="${CI_REGISTRY_IMAGE}:main"
         docker compose up -d --force-recreate atmo-api
       ENDSSH
