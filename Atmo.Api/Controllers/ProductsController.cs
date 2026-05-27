@@ -18,33 +18,119 @@ namespace Atmo.Api.Controllers
         }
 
         // GET ALL 
+        // GET ALL + FILTERS + SORT + PAGINATION
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll(
+            string? category,
+            string? search,
+            decimal? minPrice,
+            decimal? maxPrice,
+            string? brand,
+            string? sort,
+            int page = 1,
+            int pageSize = 20)
         {
-            var products = await _db.Products.ToListAsync();
+            IQueryable<Product> query =
+                _db.Products.AsQueryable();
 
-            return Ok(products.Select(p => new
+            // CATEGORY
+            if (!string.IsNullOrWhiteSpace(category))
             {
-                id = p.Id,
-                title = p.Name,
-                imageUrl = p.ImageUrl,
-                images = p.Images,
+                query = query.Where(x =>
+                    x.Category == category);
+            }
 
-                price = p.Price,
-                oldPrice = p.OldPrice,
+            // SEARCH
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                search = search.ToLower();
 
-                brand = p.Brand,
-                barcode = p.Barcode,
+                query = query.Where(x =>
+                    x.Name.ToLower().Contains(search) ||
+                    (x.Brand != null &&
+                     x.Brand.ToLower().Contains(search)));
+            }
 
-                rating = p.Rating,
-                reviewsCount = p.ReviewsCount,
-                views = p.Views,
+            // PRICE
+            if (minPrice.HasValue)
+            {
+                query = query.Where(x =>
+                    x.Price >= minPrice.Value);
+            }
 
-                category = p.Category,
-                volume = p.Volume,
+            if (maxPrice.HasValue)
+            {
+                query = query.Where(x =>
+                    x.Price <= maxPrice.Value);
+            }
 
-                description = p.Description
-            }));
+            // BRAND
+            if (!string.IsNullOrWhiteSpace(brand))
+            {
+                var brands = brand
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+                query = query.Where(x =>
+                    x.Brand != null &&
+                    brands.Contains(x.Brand));
+            }
+
+            // SORT
+            switch (sort)
+            {
+                case "price_asc":
+                    query = query.OrderBy(x => x.Price);
+                    break;
+
+                case "price_desc":
+                    query = query.OrderByDescending(x => x.Price);
+                    break;
+
+                case "new":
+                    query = query.OrderByDescending(x => x.CreatedAt);
+                    break;
+
+                default:
+                    query = query.OrderByDescending(x => x.Views);
+                    break;
+            }
+
+            var total = await query.CountAsync();
+
+            var products = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            return Ok(new
+            {
+                items = products.Select(p => new
+                {
+                    id = p.Id,
+                    title = p.Name,
+                    imageUrl = p.ImageUrl,
+                    images = p.Images,
+
+                    price = p.Price,
+                    oldPrice = p.OldPrice,
+
+                    brand = p.Brand,
+                    barcode = p.Barcode,
+
+                    rating = p.Rating,
+                    reviewsCount = p.ReviewsCount,
+                    views = p.Views,
+
+                    category = p.Category,
+                    volume = p.Volume,
+
+                    description = p.Description
+                }),
+
+                total,
+                page,
+                pageSize
+            });
         }
 
         //  GET BY ID 
