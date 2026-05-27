@@ -34,5 +34,20 @@ namespace Atmo.Api.Data.Entities
         public string? Volume { get; set; }
 
         public List<string> Images { get; set; } = [];
+
+
+        public bool IsSale { get; set; } = false;
+
+        public bool InStock { get; set; } = true;
+
+        public string? ProductType { get; set; }
+
+        public string? Gender { get; set; }
+
+        public string? HairType { get; set; }
+
+        public string? CompositionFeature { get; set; }
+
+        public string? Country { get; set; }
     }
 }
