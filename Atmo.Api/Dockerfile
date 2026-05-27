@@ -13,7 +13,8 @@ RUN apt-get update \
 COPY --from=build /app/publish .
 
 # п.1 — создаём пользователя и запускаем не от root
-RUN adduser --disabled-password --gecos '' appuser \
+RUN addgroup --system appuser \
+    && adduser --system --ingroup appuser appuser \
     && chown -R appuser:appuser /app
 
 # п.2 — права на appsettings.json
