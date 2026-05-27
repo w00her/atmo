@@ -17,18 +17,27 @@ namespace Atmo.Api.Controllers
             _db = db;
         }
 
-        // GET ALL 
         // GET ALL + FILTERS + SORT + PAGINATION
         [HttpGet]
         public async Task<IActionResult> GetAll(
-            string? category,
-            string? search,
-            decimal? minPrice,
-            decimal? maxPrice,
-            string? brand,
-            string? sort,
-            int page = 1,
-            int pageSize = 20)
+           string? category,
+           string? search,
+           decimal? minPrice,
+           decimal? maxPrice,
+           string? brand,
+           string? sort,
+
+           bool? isSale,
+           bool? inStock,
+
+           string? productType,
+           string? gender,
+           string? hairType,
+           string? compositionFeature,
+           string? country,
+
+           int page = 1,
+           int pageSize = 20)
         {
             IQueryable<Product> query =
                 _db.Products.AsQueryable();
@@ -40,7 +49,6 @@ namespace Atmo.Api.Controllers
                     x.Category == category);
             }
 
-            // SEARCH
             if (!string.IsNullOrWhiteSpace(search))
             {
                 search = search.ToLower();
@@ -51,7 +59,6 @@ namespace Atmo.Api.Controllers
                      x.Brand.ToLower().Contains(search)));
             }
 
-            // PRICE
             if (minPrice.HasValue)
             {
                 query = query.Where(x =>
@@ -64,7 +71,6 @@ namespace Atmo.Api.Controllers
                     x.Price <= maxPrice.Value);
             }
 
-            // BRAND
             if (!string.IsNullOrWhiteSpace(brand))
             {
                 var brands = brand
@@ -73,6 +79,47 @@ namespace Atmo.Api.Controllers
                 query = query.Where(x =>
                     x.Brand != null &&
                     brands.Contains(x.Brand));
+            }
+
+            if (isSale == true)
+            {
+                query = query.Where(x => x.IsSale);
+            }
+
+            if (inStock == true)
+            {
+                query = query.Where(x => x.InStock);
+            }
+
+            if (!string.IsNullOrWhiteSpace(productType))
+            {
+                query = query.Where(x =>
+                    x.ProductType == productType);
+            }
+
+            if (!string.IsNullOrWhiteSpace(gender))
+            {
+                query = query.Where(x =>
+                    x.Gender == gender);
+            }
+
+            if (!string.IsNullOrWhiteSpace(hairType))
+            {
+                query = query.Where(x =>
+                    x.HairType == hairType);
+            }
+
+            if (!string.IsNullOrWhiteSpace(compositionFeature))
+            {
+                query = query.Where(x =>
+                    x.CompositionFeature ==
+                    compositionFeature);
+            }
+
+            if (!string.IsNullOrWhiteSpace(country))
+            {
+                query = query.Where(x =>
+                    x.Country == country);
             }
 
             // SORT
@@ -124,7 +171,17 @@ namespace Atmo.Api.Controllers
                     category = p.Category,
                     volume = p.Volume,
 
-                    description = p.Description
+                    description = p.Description,
+
+                    isSale = p.IsSale,
+                    inStock = p.InStock,
+
+                    productType = p.ProductType,
+                    gender = p.Gender,
+                    hairType = p.HairType,
+
+                    compositionFeature = p.CompositionFeature,
+                    country = p.Country
                 }),
 
                 total,
@@ -171,7 +228,17 @@ namespace Atmo.Api.Controllers
                 category = product.Category,
                 volume = product.Volume,
 
-                description = product.Description
+                description = product.Description,
+
+                isSale = product.IsSale,
+                inStock = product.InStock,
+
+                productType = product.ProductType,
+                gender = product.Gender,
+                hairType = product.HairType,
+
+                compositionFeature = product.CompositionFeature,
+                country = product.Country
             });
         }
 
@@ -210,7 +277,17 @@ namespace Atmo.Api.Controllers
                 category = product.Category,
                 volume = product.Volume,
 
-                description = product.Description
+                description = product.Description,
+
+                isSale = product.IsSale,
+                inStock = product.InStock,
+
+                productType = product.ProductType,
+                gender = product.Gender,
+                hairType = product.HairType,
+
+                compositionFeature = product.CompositionFeature,
+                country = product.Country
             });
         }
 
@@ -254,7 +331,17 @@ namespace Atmo.Api.Controllers
                 category = p.Category,
                 volume = p.Volume,
 
-                description = p.Description
+                description = p.Description,
+
+                isSale = p.IsSale,
+                inStock = p.InStock,
+
+                productType = p.ProductType,
+                gender = p.Gender,
+                hairType = p.HairType,
+
+                compositionFeature = p.CompositionFeature,
+                country = p.Country
             }));
         }
 
@@ -337,12 +424,34 @@ namespace Atmo.Api.Controllers
                 updated.Category;
 
             product.Volume =
-                updated.Volume;
+     updated.Volume;
+
+            product.IsSale =
+                updated.IsSale;
+
+            product.InStock =
+                updated.InStock;
+
+            product.ProductType =
+                updated.ProductType;
+
+            product.Gender =
+                updated.Gender;
+
+            product.HairType =
+                updated.HairType;
+
+            product.CompositionFeature =
+    updated.CompositionFeature;
+
+            product.Country =
+                updated.Country;
 
             await _db.SaveChangesAsync();
 
             return Ok(product);
         }
+       
 
         // DELETE
         [HttpDelete("{id}")]
