@@ -38,11 +38,13 @@ build:
     - docker:dind
   variables:
     DOCKER_TLS_CERTDIR: ""
+    DOCKER_DRIVER: overlay2
   before_script:
     - docker login -u ${ACCESS_TOKEN_LOGIN} -p ${ACCESS_TOKEN_PASS} registry.atmo.co.ua
   script:
     - docker build --no-cache -f Atmo.Api/Dockerfile -t ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME} Atmo.Api/
     - docker tag ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME} ${CI_REGISTRY_IMAGE}:latest
+    - docker tag ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME} ${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHORT_SHA}
     - docker push ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME}
     - docker push ${CI_REGISTRY_IMAGE}:latest
     - docker push ${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHORT_SHA}
