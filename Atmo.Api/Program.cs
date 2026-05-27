@@ -1,3 +1,4 @@
+using System.Text;
 using Atmo.Api.Data;
 using Atmo.Api.Data.Entities;
 using Atmo.Api.Models;
@@ -7,46 +8,50 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+/// ✅ LOGGING
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 
 /// ✅ CORS
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("dev", policy =>
-        policy.AllowAnyOrigin()
-              .AllowAnyHeader()
-              .AllowAnyMethod());
+    options.AddPolicy("AllowFrontend", policy =>
+    {
+        policy
+            .AllowAnyOrigin()
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
 });
 
 /// ✅ CONTROLLERS
 builder.Services.AddControllers();
+
 builder.Services.AddEndpointsApiExplorer();
 
-/// ✅ SWAGGER + JWT
-builder.Services.AddSwaggerGen(c =>
+/// ✅ SWAGGER
+builder.Services.AddSwaggerGen(options =>
 {
-    c.SwaggerDoc("v1", new OpenApiInfo
+    options.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "Atmo.Api",
         Version = "v1"
     });
 
-    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
         Type = SecuritySchemeType.Http,
         Scheme = "bearer",
         BearerFormat = "JWT",
         In = ParameterLocation.Header,
-        Description = "Enter JWT token"
+        Description = "JWT Authorization header"
     });
 
-    c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
     {
         {
             new OpenApiSecurityScheme
@@ -62,9 +67,12 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-/// ✅ DB
+/// ✅ DATABASE
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Postgres")));
+{
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("Postgres"));
+});
 
 /// ✅ IDENTITY
 builder.Services
@@ -74,9 +82,9 @@ builder.Services
 
         options.Password.RequiredLength = 8;
         options.Password.RequireDigit = true;
-        options.Password.RequireNonAlphanumeric = false;
         options.Password.RequireUppercase = false;
         options.Password.RequireLowercase = false;
+        options.Password.RequireNonAlphanumeric = false;
     })
     .AddRoles<ApplicationRole>()
     .AddEntityFrameworkStores<AppDbContext>()
@@ -95,11 +103,16 @@ builder.Services.Configure<JwtOptions>(
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 
 /// ✅ JWT
-var jwtOptions = builder.Configuration.GetSection("Jwt").Get<JwtOptions>()
-                 ?? throw new Exception("Jwt options missing");
+var jwtOptions =
+    builder.Configuration
+        .GetSection("Jwt")
+        .Get<JwtOptions>()
+    ?? throw new Exception("Jwt configuration missing");
 
 if (string.IsNullOrWhiteSpace(jwtOptions.Secret))
-    throw new Exception("Jwt Secret missing");
+{
+    throw new Exception("Jwt secret missing");
+}
 
 var key = new SymmetricSecurityKey(
     Encoding.UTF8.GetBytes(jwtOptions.Secret));
@@ -108,97 +121,120 @@ builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
+        options.TokenValidationParameters =
+            new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidateAudience = true,
+                ValidateLifetime = true,
+                ValidateIssuerSigningKey = true,
 
-            ValidIssuer = jwtOptions.Issuer,
-            ValidAudience = jwtOptions.Audience,
-            IssuerSigningKey = key,
+                ValidIssuer = jwtOptions.Issuer,
+                ValidAudience = jwtOptions.Audience,
 
-            ClockSkew = TimeSpan.Zero
-        };
+                IssuerSigningKey = key,
+
+                ClockSkew = TimeSpan.Zero
+            };
     });
 
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-/// ✅ MIGRATIONS
+/// AUTO MIGRATIONS
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    var logger = scope.ServiceProvider.GetRequiredService<ILogger<AppDbContext>>();
+    var services = scope.ServiceProvider;
+
+    var db = services.GetRequiredService<AppDbContext>();
+
+    var logger =
+        services.GetRequiredService<ILogger<Program>>();
 
     try
     {
-        logger.LogInformation("Starting database migration...");
+        logger.LogInformation("Applying migrations...");
+
         await db.Database.MigrateAsync();
-        logger.LogInformation("Database migration completed successfully.");
+
+        logger.LogInformation("Database ready.");
     }
     catch (Exception ex)
     {
-        logger.LogError(ex, "Database migration failed!");
+        logger.LogError(ex, "Migration failed");
+
         throw;
     }
 }
 
-/// 🔥 ВАЖНО: Swagger ВСЕГДА включен (не только Dev)
+///  SEED ROLES
+using (var scope = app.Services.CreateScope())
+{
+    var roleManager =
+        scope.ServiceProvider
+            .GetRequiredService<RoleManager<ApplicationRole>>();
+
+    string[] roles =
+    {
+        "User",
+        "Admin"
+    };
+
+    foreach (var role in roles)
+    {
+        if (await roleManager.RoleExistsAsync(role))
+        {
+            continue;
+        }
+
+        var result =
+            await roleManager.CreateAsync(
+                new ApplicationRole
+                {
+                    Name = role
+                });
+
+        if (!result.Succeeded)
+        {
+            throw new Exception(
+                $"Role create error: " +
+                string.Join(
+                    "; ",
+                    result.Errors.Select(x => x.Description)));
+        }
+    }
+}
+
 app.UseSwagger();
+
 app.UseSwaggerUI();
 
-/// 🔥 MIDDLEWARE
-app.UseCors("dev");
+app.UseRouting();
+
+app.UseCors("AllowFrontend");
 
 app.UseStaticFiles();
 
 app.UseAuthentication();
+
 app.UseAuthorization();
 
-/// 🔥 ROUTES
 app.MapControllers();
 
 app.MapGet("/", () => "API WORKS");
 
-/// ✅ TEST EMAIL
-app.MapGet("/test-email", async (IEmailSender email) =>
-{
-    await email.SendAsync(
-        "iivansheprut@gmail.com",
-        "TEST",
-        "<h1>WORKS</h1>"
-    );
-
-    return Results.Ok("OK");
-});
-
-/// ✅ SEED ROLES
-using (var scope = app.Services.CreateScope())
-{
-    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
-
-    string[] roles = { "User", "Admin" };
-
-    foreach (var role in roles)
+///  TEST EMAIL
+app.MapGet(
+    "/test-email",
+    async (IEmailSender emailSender) =>
     {
-        if (!await roleManager.RoleExistsAsync(role))
-        {
-            var result = await roleManager.CreateAsync(new ApplicationRole
-            {
-                Name = role
-            });
+        await emailSender.SendAsync(
+            "d4078752@gmail.com",
+            "TEST",
+            "<h1>WORKS</h1>");
 
-            if (!result.Succeeded)
-            {
-                throw new Exception(
-                    "Role create error: " +
-                    string.Join("; ", result.Errors.Select(e => e.Description)));
-            }
-        }
-    }
-}
+        return Results.Ok("EMAIL SENT");
+    });
 
 app.Run();

@@ -14,16 +14,16 @@ public class SendGridEmailSender : IEmailSender
 
     public async Task SendAsync(string toEmail, string subject, string htmlContent, CancellationToken ct = default)
     {
-        Console.WriteLine("🔥 SEND EMAIL START");
+        Console.WriteLine("SEND EMAIL START");
         Console.WriteLine("TO: " + toEmail);
         Console.WriteLine("API KEY: " + (_options.ApiKey ?? "NULL"));
         Console.WriteLine("FROM: " + _options.FromEmail);
 
         if (string.IsNullOrWhiteSpace(_options.ApiKey))
-            throw new Exception("❌ SendGrid API KEY IS EMPTY");
+            throw new Exception("SendGrid API KEY IS EMPTY");
 
         if (string.IsNullOrWhiteSpace(_options.FromEmail))
-            throw new Exception("❌ FromEmail IS EMPTY");
+            throw new Exception("FromEmail IS EMPTY");
 
         try
         {
@@ -47,11 +47,11 @@ public class SendGridEmailSender : IEmailSender
             Console.WriteLine("BODY: " + body);
 
             if ((int)response.StatusCode >= 400)
-                throw new Exception("❌ SendGrid ERROR: " + body);
+                throw new Exception("SendGrid ERROR: " + body);
         }
         catch (Exception ex)
         {
-            Console.WriteLine("💥 EMAIL ERROR:");
+            Console.WriteLine("EMAIL ERROR:");
             Console.WriteLine(ex.ToString());
             throw;
         }
