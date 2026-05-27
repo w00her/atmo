@@ -12,12 +12,11 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/publish .
 
-# п.1 — создаём пользователя и запускаем не от root
-RUN addgroup --system appuser \
-    && adduser --system --ingroup appuser appuser \
+
+RUN useradd -r -s /bin/false appuser \
     && chown -R appuser:appuser /app
 
-# п.2 — права на appsettings.json
+
 RUN chmod 644 /app/appsettings.json
 
 EXPOSE 5233
