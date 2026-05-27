@@ -89,6 +89,6 @@ deploy-prod:
         docker stop atmo-api || true
         docker rm atmo-api || true
         export DB_CONNECTION="Host=${DB_HOST};Port=5432;Database=${DB_NAME_PROD};Username=${DB_USER_PROD};Password=${DB_PASSWORD_PROD}"
-        export APP_IMAGE="${CI_REGISTRY_IMAGE}:main"
+        export APP_IMAGE="${CI_REGISTRY_IMAGE}:latest"
         docker compose up -d --force-recreate atmo-api
       ENDSSH
