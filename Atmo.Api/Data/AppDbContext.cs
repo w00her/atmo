@@ -92,6 +92,27 @@ public class AppDbContext
 
             entity.Property(x => x.Images)
                 .HasColumnType("text[]");
+
+            entity.Property(x => x.ProductType)
+    .HasMaxLength(100);
+
+            entity.Property(x => x.Gender)
+                .HasMaxLength(100);
+
+            entity.Property(x => x.HairType)
+                .HasMaxLength(100);
+
+            entity.Property(x => x.CompositionFeature)
+                .HasMaxLength(200);
+
+            entity.Property(x => x.Country)
+                .HasMaxLength(100);
+
+            entity.Property(x => x.IsSale)
+                .HasDefaultValue(false);
+
+            entity.Property(x => x.InStock)
+                .HasDefaultValue(true);
         });
 
         modelBuilder.Entity<ProductReview>(entity =>
